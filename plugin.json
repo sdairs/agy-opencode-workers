@@ -1,0 +1,15 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "opencode-workers",
+  "displayName": "OpenCode Workers",
+  "version": "0.2.0",
+  "description": "Orchestrate OpenCode v2 workers with live Desktop App visibility, isolated git worktrees, verification receipts, and warn-only watchdogs.",
+  "logo": "assets/logo.svg",
+  "license": "MIT",
+  "keywords": ["opencode", "workers", "subagents", "worktree", "mcp-app", "orchestration"],
+  "suggestedPrompts": [
+    "Plan this feature with me, then dispatch parallel OpenCode workers and open the worker board",
+    "Split this refactor into isolated OpenCode worktree workers and review their diffs",
+    "Check active OpenCode workers and summarize their latest test results"
+  ]
+}

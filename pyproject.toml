@@ -1,0 +1,32 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "opencode-workers"
+version = "0.2.0"
+description = "Antigravity plugin and MCP App for orchestrating OpenCode v2 workers with live visibility, git worktrees, and warn-only watchdogs."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+dependencies = [
+    "mcp>=2.4.0",
+    "httpx>=0.28.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+]
+
+[project.scripts]
+opencode-workers-mcp = "opencode_workers.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/opencode_workers"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]

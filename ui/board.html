@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenCode Workers</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: var(--color-background-primary, #141416);
+  --bg-2: var(--color-background-secondary, #1c1c20);
+  --bg-3: var(--color-background-tertiary, #25252b);
+  --fg: var(--color-text-primary, #f0f0f2);
+  --fg-2: var(--color-text-secondary, #a7a7b3);
+  --fg-3: var(--color-text-tertiary, #737380);
+  --border: var(--color-border-primary, rgba(255,255,255,0.10));
+  --border-2: var(--color-border-secondary, rgba(255,255,255,0.06));
+  --ok: var(--color-text-success, #34d399);
+  --warn: var(--color-text-warning, #fbbf24);
+  --err: var(--color-text-danger, #f87171);
+  --info: var(--color-text-info, #60a5fa);
+  --font: var(--font-sans, system-ui, -apple-system, sans-serif);
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  font-size: 12.5px;
+  line-height: 1.45;
+  height: 100%;
+}
+body { display: flex; flex-direction: column; overflow: hidden; }
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-2);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+.topbar-left, .topbar-right { display: flex; align-items: center; gap: 8px; }
+.brand { font-weight: 650; font-size: 13px; letter-spacing: -0.01em; display: flex; align-items: center; gap: 6px; }
+.srv-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--fg-3); display: inline-block; }
+.srv-dot.on { background: var(--ok); }
+.srv-dot.err { background: var(--err); }
+.counts { color: var(--fg-2); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.counts b { color: var(--fg); font-weight: 600; }
+select, button {
+  font: inherit;
+  font-size: 11.5px;
+  color: var(--fg);
+  background: var(--bg-3);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+button:hover { border-color: var(--info); }
+button.danger { color: var(--err); border-color: color-mix(in srgb, var(--err) 35%, transparent); background: transparent; }
+button.danger:hover { background: color-mix(in srgb, var(--err) 12%, transparent); }
+button.ghost { background: transparent; border-color: transparent; color: var(--fg-2); }
+button.ghost:hover { color: var(--fg); background: var(--bg-3); }
+label.chk { display: flex; align-items: center; gap: 4px; color: var(--fg-2); font-size: 11.5px; cursor: pointer; }
+.main { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+.roster {
+  width: 100%;
+  overflow-y: auto;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.main.has-detail .roster { width: 42%; min-width: 240px; max-width: 380px; border-right: 1px solid var(--border); }
+.section-label {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--fg-3);
+  font-weight: 600;
+  margin: 6px 2px 2px;
+}
+.card {
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+}
+.card:hover { border-color: var(--info); }
+.card.selected { border-color: var(--info); background: var(--bg-3); }
+.card-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.card-title { display: flex; align-items: center; gap: 6px; font-weight: 600; min-width: 0; }
+.card-title .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dot { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0; background: var(--fg-3); }
+.dot.running, .dot.starting { background: var(--info); animation: pulse 1.4s ease-in-out infinite; }
+.dot.done { background: var(--ok); }
+.dot.failed { background: var(--err); }
+.dot.aborted { background: var(--warn); }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+.meta { color: var(--fg-2); font-size: 11px; display: flex; gap: 8px; flex-wrap: wrap; margin-top: 3px; font-variant-numeric: tabular-nums; }
+.activity {
+  margin-top: 5px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--fg-2);
+  background: var(--bg);
+  border: 1px solid var(--border-2);
+  border-radius: 5px;
+  padding: 3px 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.badges { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px; }
+.badge {
+  font-size: 10.5px;
+  font-weight: 550;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--fg-2);
+  background: var(--bg);
+}
+.badge.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+.badge.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+.badge.err { color: var(--err); border-color: color-mix(in srgb, var(--err) 35%, transparent); }
+.empty { color: var(--fg-3); padding: 28px 16px; text-align: center; }
+
+.detail {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+}
+.detail-head {
+  padding: 10px 12px 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-2);
+  flex-shrink: 0;
+}
+.detail-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.detail-title h2 { margin: 0; font-size: 13.5px; display: flex; align-items: center; gap: 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.detail-meta { color: var(--fg-2); font-size: 11px; margin-top: 4px; display: flex; gap: 10px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.detail-meta code { font-family: var(--mono); font-size: 10.5px; color: var(--fg); }
+.tabs { display: flex; gap: 4px; padding: 6px 12px 0; border-bottom: 1px solid var(--border); background: var(--bg-2); flex-shrink: 0; }
+.tab {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 5px 10px 6px;
+  color: var(--fg-2);
+  font-weight: 550;
+}
+.tab.active { color: var(--fg); border-bottom-color: var(--info); }
+.detail-body { flex: 1; overflow-y: auto; padding: 10px 12px; }
+.step {
+  border: 1px solid var(--border-2);
+  border-radius: 6px;
+  margin-bottom: 5px;
+  background: var(--bg-2);
+}
+.step-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 8px;
+  cursor: pointer;
+  font-size: 11.5px;
+}
+.step-icon { width: 14px; text-align: center; font-weight: 700; flex-shrink: 0; }
+.step-icon.running { color: var(--info); }
+.step-icon.success { color: var(--ok); }
+.step-icon.failed { color: var(--err); }
+.step-tool { font-family: var(--mono); font-weight: 600; color: var(--fg); flex-shrink: 0; }
+.step-target { font-family: var(--mono); font-size: 11px; color: var(--fg-2); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.step-dur { color: var(--fg-3); font-size: 10.5px; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.step-body {
+  border-top: 1px solid var(--border-2);
+  padding: 6px 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 280px;
+  overflow-y: auto;
+  background: var(--bg);
+  color: var(--fg-2);
+}
+.step-body.err { color: var(--err); }
+.file-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-2);
+  border-radius: 6px;
+  margin-bottom: 5px;
+  background: var(--bg-2);
+  cursor: pointer;
+}
+.file-row:hover { border-color: var(--info); }
+.file-path { font-family: var(--mono); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-stats { font-family: var(--mono); font-size: 11px; flex-shrink: 0; display: flex; gap: 6px; }
+.add { color: var(--ok); }
+.del { color: var(--err); }
+.block {
+  border: 1px solid var(--border-2);
+  border-radius: 6px;
+  background: var(--bg-2);
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+.block h3 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--fg-3); }
+.pre {
+  font-family: var(--mono);
+  font-size: 11px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0;
+  color: var(--fg);
+}
+.warn-banner {
+  border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
+  background: color-mix(in srgb, var(--warn) 10%, transparent);
+  color: var(--warn);
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin-bottom: 8px;
+  font-size: 11.5px;
+}
+.err-banner {
+  border: 1px solid color-mix(in srgb, var(--err) 40%, transparent);
+  background: color-mix(in srgb, var(--err) 10%, transparent);
+  color: var(--err);
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin-bottom: 8px;
+  font-size: 11.5px;
+}
+@media (max-width: 600px) {
+  .main.has-detail { flex-direction: column; }
+  .main.has-detail .roster { width: 100%; max-width: none; max-height: 40%; border-right: none; border-bottom: 1px solid var(--border); }
+}
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="brand"><span id="srvDot" class="srv-dot" title="OpenCode server status"></span>OpenCode Workers</div>
+      <span id="counts" class="counts"></span>
+    </div>
+    <div class="topbar-right">
+      <select id="repoFilter" title="Filter by repository"><option value="">All repos</option></select>
+      <label class="chk"><input type="checkbox" id="showArchived"> Archived</label>
+    </div>
+  </div>
+  <div id="main" class="main">
+    <div id="roster" class="roster"><div class="empty">Connecting to OpenCode Workers…</div></div>
+    <div id="detail" class="detail" hidden></div>
+  </div>
+
+<script type="module">
+/* __EXT_APPS_SDK__ */
+
+const app = new App({ name: 'OpenCode Workers', version: '0.2.0' }, {});
+
+const state = {
+  snapshot: null,
+  selectedId: null,
+  detail: null,
+  tab: 'timeline',
+  repoFilter: '',
+  showArchived: false,
+  expandedSteps: new Set(),
+  pollTimer: null,
+  inFlight: false,
+};
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const shortModel = (m) => {
+  const s = String(m || '');
+  return s.includes('/') ? s.split('/').slice(1).join('/') : s;
+};
+const fmtDur = (sec) => {
+  const s = Math.max(0, Math.round(Number(sec || 0)));
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  return `${m}m${String(s % 60).padStart(2, '0')}s`;
+};
+const fmtTok = (n) => {
+  n = Number(n || 0);
+  return n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
+};
+
+async function callTool(name, args) {
+  const res = await app.callServerTool({ name, arguments: args || {} });
+  if (res && res.structuredContent) return res.structuredContent;
+  const txt = res?.content?.[0]?.text;
+  if (txt) {
+    try { return JSON.parse(txt); } catch { return null; }
+  }
+  return null;
+}
+
+async function openFileInHost(absPath) {
+  if (!absPath) return;
+  const uri = absPath.startsWith('file://') ? absPath : `file://${encodeURI(absPath)}`;
+  try {
+    await app.request(
+      { method: 'com.google.antigravity/toggle-aux-pane', params: { tabType: 'fileView', uri } },
+      { '~standard': { version: 1, vendor: 'opencode-workers', validate: (v) => ({ value: v }) }, parse: (v) => v, safeParse: (v) => ({ success: true, data: v }) }
+    );
+  } catch {
+    // Ignore on hosts without aux-pane fileView support.
+  }
+}
+
+function renderTopbar() {
+  const snap = state.snapshot;
+  if (!snap) return;
+  const dot = $('srvDot');
+  dot.className = 'srv-dot ' + (snap.server?.connected ? 'on' : (snap.server?.sse_error ? 'err' : ''));
+  dot.title = snap.server?.connected
+    ? `OpenCode ${snap.server.version || 'v2'} · ${snap.server.url || ''}`
+    : (snap.server?.sse_error ? `Server issue: ${snap.server.sse_error}` : 'OpenCode standby (starts on first worker)');
+
+  const c = snap.counts || {};
+  $('counts').innerHTML = `<b>${c.running || 0}</b> working · <b>${c.done || 0}</b> done · <b>${c.failed || 0}</b> failed`;
+
+  const sel = $('repoFilter');
+  const repos = snap.repos || [];
+  const wanted = ['<option value="">All repos</option>'].concat(
+    repos.map((r) => {
+      const label = r.split('/').filter(Boolean).pop() || r;
+      const selected = state.repoFilter === r ? ' selected' : '';
+      return `<option value="${esc(r)}"${selected}>${esc(label)}</option>`;
+    })
+  ).join('');
+  if (sel.dataset.sig !== wanted) {
+    sel.innerHTML = wanted;
+    sel.dataset.sig = wanted;
+  }
+}
+
+function renderCard(w) {
+  const sel = state.selectedId === w.id ? ' selected' : '';
+  const badges = [];
+  if (w.verification_ok === true) badges.push('<span class="badge ok">checks ✓</span>');
+  if (w.verification_ok === false) badges.push('<span class="badge err">checks ✗</span>');
+  if (w.commit_count > 0) badges.push(`<span class="badge">${w.commit_count} commit${w.commit_count === 1 ? '' : 's'}</span>`);
+  if (w.file_count > 0) badges.push(`<span class="badge">${w.file_count} file${w.file_count === 1 ? '' : 's'}</span>`);
+  if (w.uncommitted_count > 0) badges.push(`<span class="badge warn">${w.uncommitted_count} dirty</span>`);
+  for (const warn of (w.warnings || [])) {
+    badges.push(`<span class="badge warn">⚠ ${esc(warn.code)}</span>`);
+  }
+  if ((w.overlaps || []).length > 0) {
+    badges.push(`<span class="badge warn">⚠ overlap (${w.overlaps.length})</span>`);
+  }
+
+  const branchTxt = w.branch ? `<span>${esc(w.branch)}</span>` : '';
+  const actHtml = (w.status === 'running' || w.status === 'starting') && w.current_activity
+    ? `<div class="activity" title="${esc(w.current_activity)}">${esc(w.current_activity)}</div>`
+    : (w.error ? `<div class="activity" style="color:var(--err)" title="${esc(w.error)}">${esc(w.error)}</div>` : '');
+
+  return `
+    <div class="card${sel}" data-wid="${esc(w.id)}">
+      <div class="card-row">
+        <div class="card-title"><span class="dot ${esc(w.status)}"></span><span class="name">${esc(w.name)}</span></div>
+        <span class="counts">${esc(fmtDur(w.elapsed_sec))}</span>
+      </div>
+      <div class="meta">
+        <span>${esc(shortModel(w.model))}</span>
+        <span>t=${w.turns || 0}</span>
+        ${w.cache_pct ? `<span>cache ${w.cache_pct}%</span>` : ''}
+        ${branchTxt}
+      </div>
+      ${actHtml}
+      ${badges.length ? `<div class="badges">${badges.join('')}</div>` : ''}
+    </div>
+  `;
+}
+
+function renderRoster() {
+  const snap = state.snapshot;
+  const el = $('roster');
+  if (!snap) return;
+  const workers = snap.workers || [];
+  if (!workers.length) {
+    el.innerHTML = '<div class="empty">No OpenCode workers yet.<br>Ask the orchestrator to dispatch one with <code>worker_run</code>.</div>';
+    return;
+  }
+  const active = workers.filter((w) => w.status === 'running' || w.status === 'starting');
+  const finished = workers.filter((w) => w.status !== 'running' && w.status !== 'starting');
+
+  let html = '';
+  if (active.length) {
+    html += `<div class="section-label">Working (${active.length})</div>`;
+    html += active.map(renderCard).join('');
+  }
+  if (finished.length) {
+    html += `<div class="section-label">Finished (${finished.length})</div>`;
+    html += finished.map(renderCard).join('');
+  }
+  el.innerHTML = html;
+  for (const card of el.querySelectorAll('.card')) {
+    card.addEventListener('click', () => selectWorker(card.dataset.wid));
+  }
+}
+
+function renderDetail() {
+  const main = $('main');
+  const el = $('detail');
+  if (!state.selectedId || !state.detail?.worker) {
+    main.classList.remove('has-detail');
+    el.hidden = true;
+    return;
+  }
+  main.classList.add('has-detail');
+  el.hidden = false;
+
+  const w = state.detail.worker;
+  const steps = state.detail.steps || [];
+  const overlaps = state.detail.overlaps || [];
+  const tokens = w.tokens || {};
+  const totalIn = Number(tokens.input || 0) + Number(tokens.cache_read || 0);
+  const cachePct = totalIn > 0 ? Math.round((Number(tokens.cache_read || 0) / totalIn) * 100) : 0;
+  const isRunning = w.status === 'running' || w.status === 'starting';
+
+  const actionBtn = isRunning
+    ? `<button id="abortBtn" class="danger">Abort</button>`
+    : `<button id="dismissBtn" class="ghost">${w.archived ? 'Restore' : 'Dismiss'}</button>`;
+
+  let bodyHtml = '';
+  if (w.error) bodyHtml += `<div class="err-banner">${esc(w.error)}</div>`;
+  for (const warn of (w.warnings || [])) {
+    bodyHtml += `<div class="warn-banner">⚠ <b>${esc(warn.code)}:</b> ${esc(warn.message)}</div>`;
+  }
+  if (overlaps.length) {
+    bodyHtml += `<div class="warn-banner">⚠ <b>File overlap with sibling workers:</b> ${overlaps.map((p) => `<code>${esc(p)}</code>`).join(', ')}</div>`;
+  }
+
+  if (state.tab === 'timeline') {
+    if (!steps.length) {
+      bodyHtml += '<div class="empty">Waiting for tool calls…</div>';
+    } else {
+      bodyHtml += steps.map((s) => {
+        const icon = s.status === 'running' ? '●' : (s.status === 'failed' ? '✗' : '✓');
+        const dur = s.duration_ms != null ? `${(s.duration_ms / 1000).toFixed(1)}s` : '';
+        const expanded = state.expandedSteps.has(s.call_id) || (s.status === 'running' && s.output_tail);
+        const content = s.error || s.output_tail || '';
+        const body = expanded && content
+          ? `<div class="step-body${s.status === 'failed' ? ' err' : ''}">${esc(content)}</div>`
+          : '';
+        return `
+          <div class="step" data-call="${esc(s.call_id)}">
+            <div class="step-head">
+              <span class="step-icon ${esc(s.status)}">${icon}</span>
+              <span class="step-tool">${esc(s.tool_name)}</span>
+              <span class="step-target" title="${esc(s.target)}">${esc(s.target)}</span>
+              <span class="step-dur">${esc(dur)}</span>
+            </div>
+            ${body}
+          </div>
+        `;
+      }).join('');
+    }
+  } else if (state.tab === 'files') {
+    const files = w.changed_files || [];
+    if (!files.length) {
+      bodyHtml += '<div class="empty">No changed files recorded yet.</div>';
+    } else {
+      bodyHtml += files.map((f) => `
+        <div class="file-row" data-abs="${esc(f.abs_path)}" title="Open in Antigravity file viewer">
+          <span class="file-path">${esc(f.path)}</span>
+          <span class="file-stats">
+            <span class="add">+${f.additions || 0}</span>
+            <span class="del">-${f.deletions || 0}</span>
+          </span>
+        </div>
+      `).join('');
+    }
+  } else if (state.tab === 'summary') {
+    const verifs = w.verification || [];
+    if (verifs.length) {
+      bodyHtml += `<div class="block"><h3>Verification</h3>` + verifs.map((v) => {
+        const icon = v.ok ? '✓' : '✗';
+        const cls = v.ok ? 'add' : 'del';
+        return `<div style="font-family:var(--mono);font-size:11px;margin-bottom:3px"><span class="${cls}">${icon}</span> ${esc(v.command)} ${v.exit_code != null ? `(exit ${v.exit_code})` : ''}</div>`;
+      }).join('') + `</div>`;
+    }
+    const commits = w.commits || [];
+    if (commits.length) {
+      bodyHtml += `<div class="block"><h3>Commits</h3>` + commits.map((c) =>
+        `<div style="font-family:var(--mono);font-size:11px"><code>${esc(c.sha)}</code> ${esc(c.subject)}</div>`
+      ).join('') + `</div>`;
+    }
+    if (w.final_response) {
+      bodyHtml += `<div class="block"><h3>Worker Handoff</h3><pre class="pre">${esc(w.final_response)}</pre></div>`;
+    }
+    if (w.prompt) {
+      bodyHtml += `<div class="block"><h3>Task Brief</h3><pre class="pre">${esc(w.prompt)}</pre></div>`;
+    }
+  }
+
+  el.innerHTML = `
+    <div class="detail-head">
+      <div class="detail-title">
+        <h2><span class="dot ${esc(w.status)}"></span>${esc(w.name)}</h2>
+        <div style="display:flex;gap:4px">
+          ${actionBtn}
+          <button id="closeDetail" class="ghost" title="Close detail">✕</button>
+        </div>
+      </div>
+      <div class="detail-meta">
+        <span>${esc(shortModel(w.model))}</span>
+        ${w.branch ? `<span>branch <code>${esc(w.branch)}</code></span>` : ''}
+        <span>turns <b>${w.turns || 0}</b></span>
+        <span>in <b>${fmtTok(tokens.input)}</b> / out <b>${fmtTok(tokens.output)}</b>${cachePct ? ` / cache <b>${cachePct}%</b>` : ''}</span>
+        <span title="${esc(w.session_id)}"><code>${esc(String(w.session_id).slice(0, 14))}</code></span>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab${state.tab === 'timeline' ? ' active' : ''}" data-tab="timeline">Timeline (${steps.length})</button>
+      <button class="tab${state.tab === 'files' ? ' active' : ''}" data-tab="files">Files (${(w.changed_files || []).length})</button>
+      <button class="tab${state.tab === 'summary' ? ' active' : ''}" data-tab="summary">Summary</button>
+    </div>
+    <div class="detail-body">${bodyHtml}</div>
+  `;
+
+  $('closeDetail').addEventListener('click', () => {
+    state.selectedId = null;
+    state.detail = null;
+    renderRoster();
+    renderDetail();
+  });
+  const abortBtn = $('abortBtn');
+  if (abortBtn) {
+    abortBtn.addEventListener('click', async () => {
+      abortBtn.disabled = true;
+      abortBtn.textContent = 'Aborting…';
+      await callTool('ui_abort_worker', { worker_id: w.id });
+      await refresh();
+    });
+  }
+  const dismissBtn = $('dismissBtn');
+  if (dismissBtn) {
+    dismissBtn.addEventListener('click', async () => {
+      await callTool('ui_dismiss_worker', { worker_id: w.id });
+      if (!w.archived && !state.showArchived) {
+        state.selectedId = null;
+        state.detail = null;
+      }
+      await refresh();
+    });
+  }
+  for (const btn of el.querySelectorAll('.tab')) {
+    btn.addEventListener('click', () => {
+      state.tab = btn.dataset.tab;
+      renderDetail();
+    });
+  }
+  for (const stepEl of el.querySelectorAll('.step')) {
+    stepEl.querySelector('.step-head').addEventListener('click', () => {
+      const id = stepEl.dataset.call;
+      if (state.expandedSteps.has(id)) state.expandedSteps.delete(id);
+      else state.expandedSteps.add(id);
+      renderDetail();
+    });
+  }
+  for (const frow of el.querySelectorAll('.file-row')) {
+    frow.addEventListener('click', () => openFileInHost(frow.dataset.abs));
+  }
+}
+
+async function selectWorker(wid) {
+  state.selectedId = wid;
+  renderRoster();
+  try {
+    state.detail = await callTool('ui_worker_detail', { worker_id: wid });
+  } catch {
+    // Keep previous view on transient error.
+  }
+  renderDetail();
+}
+
+async function refresh() {
+  if (state.inFlight) return;
+  state.inFlight = true;
+  try {
+    const snap = await callTool('ui_snapshot', {
+      repo: state.repoFilter || null,
+      include_archived: state.showArchived,
+    });
+    if (snap) {
+      state.snapshot = snap;
+      renderTopbar();
+      renderRoster();
+    }
+    if (state.selectedId) {
+      const det = await callTool('ui_worker_detail', { worker_id: state.selectedId });
+      if (det?.worker) {
+        state.detail = det;
+        renderDetail();
+      }
+    }
+  } catch {
+    // Retry on next tick.
+  } finally {
+    state.inFlight = false;
+    schedulePoll();
+  }
+}
+
+function schedulePoll() {
+  if (state.pollTimer) clearTimeout(state.pollTimer);
+  const running = (state.snapshot?.counts?.running || 0) > 0;
+  state.pollTimer = setTimeout(refresh, running ? 1200 : 4000);
+}
+
+$('repoFilter').addEventListener('change', (e) => {
+  state.repoFilter = e.target.value;
+  refresh();
+});
+$('showArchived').addEventListener('change', (e) => {
+  state.showArchived = e.target.checked;
+  refresh();
+});
+
+app.ontoolresult = (result) => {
+  const sc = result?.structuredContent;
+  if (sc && Array.isArray(sc.workers)) {
+    state.snapshot = sc;
+    if (sc.repo_filter && !state.repoFilter) state.repoFilter = sc.repo_filter;
+    renderTopbar();
+    renderRoster();
+    schedulePoll();
+  }
+};
+app.onhostcontextchanged = (ctx) => {
+  if (ctx?.theme) applyDocumentTheme(ctx.theme);
+  if (ctx?.styles?.variables) applyHostStyleVariables(ctx.styles.variables);
+};
+
+await app.connect();
+const ctx = app.getHostContext();
+if (ctx?.theme) applyDocumentTheme(ctx.theme);
+if (ctx?.styles?.variables) applyHostStyleVariables(ctx.styles.variables);
+await refresh();
+</script>
+</body>
+</html>

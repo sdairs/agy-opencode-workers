@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "opencode": {
+      "command": "bash",
+      "args": ["${PLUGIN_ROOT}/bin/opencode-workers-mcp", "--data-dir", "${PLUGIN_DATA}"],
+      "timeoutSeconds": -1,
+      "tools": {
+        "worker_run": { "eager": true, "background": "always" },
+        "worker_resume": { "eager": true, "background": "always" },
+        "worker_board": { "eager": true, "background": "off" }
+      }
+    }
+  }
+}
