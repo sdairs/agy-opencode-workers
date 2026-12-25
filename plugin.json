@@ -3,7 +3,13 @@
   "name": "opencode-workers",
   "displayName": "OpenCode Workers",
   "version": "0.2.0",
-  "description": "Orchestrate OpenCode v2 workers with live Desktop App visibility, isolated git worktrees, verification receipts, and warn-only watchdogs.",
+  "description": "Orchestrate OpenCode v2 coding workers with live side-pane visibility, isolated git worktrees, verification receipts, and warn-only watchdogs.",
+  "author": {
+    "name": "Alasdair Brown",
+    "url": "https://github.com/sdairs"
+  },
+  "homepage": "https://github.com/sdairs/agy-opencode-workers#readme",
+  "repository": "https://github.com/sdairs/agy-opencode-workers",
   "logo": "assets/logo.svg",
   "license": "MIT",
   "keywords": ["opencode", "workers", "subagents", "worktree", "mcp-app", "orchestration"],

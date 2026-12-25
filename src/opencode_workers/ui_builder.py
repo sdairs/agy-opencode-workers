@@ -2,15 +2,12 @@
 
 from __future__ import annotations
 
+import importlib.resources
 import os
 import re
 from pathlib import Path
 
 _EXPORT_TAIL_RE = re.compile(r"export\s*\{([^}]+)\}\s*;?\s*$")
-
-
-def _find_repo_root() -> Path:
-    return Path(__file__).resolve().parent.parent.parent
 
 
 def _adapt_ext_apps_esm(js_source: str, wanted: tuple[str, ...]) -> str:
@@ -45,12 +42,9 @@ def build_board_html(override_path: str | None = None) -> str:
     if env_override and Path(env_override).is_file():
         return Path(env_override).read_text(encoding="utf-8")
 
-    root = _find_repo_root()
-    template_path = root / "ui" / "board.html"
-    vendor_path = root / "ui" / "vendor" / "ext-apps.js"
-
-    template = template_path.read_text(encoding="utf-8")
-    vendor_js = vendor_path.read_text(encoding="utf-8")
+    ui_pkg = importlib.resources.files("opencode_workers").joinpath("ui")
+    template = ui_pkg.joinpath("board.html").read_text(encoding="utf-8")
+    vendor_js = ui_pkg.joinpath("vendor", "ext-apps.js").read_text(encoding="utf-8")
     inlined_sdk = _adapt_ext_apps_esm(
         vendor_js,
         ("App", "applyDocumentTheme", "applyHostStyleVariables"),

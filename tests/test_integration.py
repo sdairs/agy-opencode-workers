@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from opencode_workers.config import Config, parse_model_ref
 from opencode_workers.opencode_client import OpenCodeClient
 
 
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="opencode CLI not installed")
 @pytest.mark.asyncio
 async def test_live_opencode_v2_api_and_sse(tmp_path: Path) -> None:
     cfg = Config.from_env(data_dir=tmp_path)
@@ -76,7 +78,7 @@ async def test_live_opencode_v2_api_and_sse(tmp_path: Path) -> None:
 @pytest.mark.asyncio
 async def test_mcp_stdio_protocol_and_ui_resource(tmp_path: Path) -> None:
     plugin_root = Path(__file__).resolve().parent.parent
-    launcher = plugin_root / "bin" / "opencode-workers-mcp"
+    launcher = plugin_root / "scripts" / "opencode-workers-mcp"
     params = StdioServerParameters(
         command=str(launcher),
         args=["--data-dir", str(tmp_path)],

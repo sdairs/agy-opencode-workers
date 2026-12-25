@@ -35,7 +35,17 @@ You can point workers at **any** provider/model configured in OpenCode (`anthrop
 
 ## Install
 
-### From local checkout (recommended for development)
+### One-command install (recommended)
+
+Install directly from GitHub without cloning the repo — `uv` automatically bootstraps the Python environment on first launch:
+
+```bash
+agy plugin install https://github.com/sdairs/agy-opencode-workers
+```
+
+*(Once published to the Antigravity Marketplace, you'll also be able to install with one click in **Plugins > Marketplace** or via `agy plugin install opencode-workers@antigravity-plugins-partners`.)*
+
+### From a local checkout (for development)
 
 ```bash
 git clone https://github.com/sdairs/agy-opencode-workers.git ~/agy-opencode-workers
@@ -43,14 +53,7 @@ ln -s ~/agy-opencode-workers ~/.gemini/config/plugins/opencode-workers
 agy plugin validate --strict ~/.gemini/config/plugins/opencode-workers
 ```
 
-Then enable **OpenCode Workers** in Antigravity's **Plugins** panel.
-
-### Via `agy plugin install`
-
-```bash
-agy plugin validate --strict ./agy-opencode-workers
-agy plugin install ./agy-opencode-workers
-```
+Then ensure **OpenCode Workers** is enabled in Antigravity's **Plugins** panel.
 
 ## Configuration (Environment Variables)
 

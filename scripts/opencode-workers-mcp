@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Ensure common uv/opencode installation paths are available when launched from GUI apps.
+export PATH="${HOME}/.local/bin:${HOME}/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:${PATH}"
+
+# Portable symlink resolution (works on Linux and all macOS versions).
+SOURCE="${BASH_SOURCE[0]}"
+while [[ -L "${SOURCE}" ]]; do
+  DIR="$(cd -P "$(dirname "${SOURCE}")" && pwd)"
+  TARGET="$(readlink "${SOURCE}")"
+  if [[ "${TARGET}" != /* ]]; then
+    SOURCE="${DIR}/${TARGET}"
+  else
+    SOURCE="${TARGET}"
+  fi
+done
+PLUGIN_ROOT="$(cd -P "$(dirname "${SOURCE}")/.." && pwd)"
+
+if [[ -x "${PLUGIN_ROOT}/.venv/bin/opencode-workers-mcp" ]]; then
+  exec "${PLUGIN_ROOT}/.venv/bin/opencode-workers-mcp" "$@"
+fi
+
+if ! command -v uv >/dev/null 2>&1; then
+  echo "error: uv is required to run opencode-workers-mcp (https://docs.astral.sh/uv/)" >&2
+  exit 1
+fi
+
+# When running from an installed plugin directory (e.g. Marketplace or `agy plugin install`),
+# store the managed virtualenv inside --data-dir so PLUGIN_ROOT stays clean and upgrade-safe.
+DATA_DIR=""
+args=("$@")
+for ((i = 0; i < ${#args[@]}; i++)); do
+  if [[ "${args[$i]}" == "--data-dir" ]] && (( i + 1 < ${#args[@]} )); then
+    DATA_DIR="${args[$((i + 1))]}"
+  elif [[ "${args[$i]}" == --data-dir=* ]]; then
+    DATA_DIR="${args[$i]#--data-dir=}"
+  fi
+done
+if [[ -n "${DATA_DIR}" ]]; then
+  mkdir -p "${DATA_DIR}"
+  export UV_PROJECT_ENVIRONMENT="${DATA_DIR}/.venv"
+fi
+
+if [[ -f "${PLUGIN_ROOT}/uv.lock" ]]; then
+  exec uv run --quiet --project "${PLUGIN_ROOT}" --frozen opencode-workers-mcp "$@"
+fi
+
+exec uv run --quiet --project "${PLUGIN_ROOT}" opencode-workers-mcp "$@"

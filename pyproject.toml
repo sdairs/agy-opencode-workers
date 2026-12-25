@@ -7,12 +7,28 @@ name = "opencode-workers"
 version = "0.2.0"
 description = "Antigravity plugin and MCP App for orchestrating OpenCode v2 workers with live visibility, git worktrees, and warn-only watchdogs."
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
+authors = [{ name = "Alasdair Brown" }]
+keywords = ["antigravity", "opencode", "mcp", "mcp-app", "workers", "subagents", "git-worktree"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+]
 requires-python = ">=3.11"
 dependencies = [
     "mcp>=2.4.0",
     "httpx>=0.28.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/sdairs/agy-opencode-workers#readme"
+Repository = "https://github.com/sdairs/agy-opencode-workers"
+Issues = "https://github.com/sdairs/agy-opencode-workers/issues"
 
 [project.optional-dependencies]
 dev = [
